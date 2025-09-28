@@ -1,0 +1,6 @@
+[el-master-nodes]
+node-1 es_node_name=node-1
+
+[el-data-nodes]
+node-2 es_node_name=node-2
+node-3 es_node_name=node-3

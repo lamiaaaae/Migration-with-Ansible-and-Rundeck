@@ -1,0 +1,6 @@
+[el-master-nodes]
+azure-node-1 ansible_host=20.199.48.98 ansible_user=azureuser ansible_ssh_private_key_file=/root/.ssh/id_rsa_azure es_node_name=azure-node-1
+
+[el-data-nodes]
+azure-node-2 ansible_host=4.251.98.85 ansible_user=azureuser ansible_ssh_private_key_file=/root/.ssh/id_rsa_azure es_node_name=azure-node-2
+azure-node-3 ansible_host=20.39.234.121 ansible_user=adminuser ansible_ssh_private_key_file=/root/.ssh/id_rsa_azure es_node_name=azure-node-3

@@ -1,0 +1,42 @@
+---
+- name: Prepare local cluster and create snapshot to Azure Blob
+  hosts: el-master-nodes
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+  pre_tasks:
+    - name: Load azure_storage_key from vault (if using vault)
+      include_vars:
+        file: ../vault.yml
+      when: vault_file is not defined or vault_file | default(true)
+      # If you use ansible-vault, create ansible/vault.yml with azure_storage_key variable
+
+  roles:
+    - role: es-azure-repo
+
+  tasks:
+    - name: Wait for elasticsearch to be up (local)
+      uri:
+        url: "http://localhost:9200/"
+        method: GET
+        status_code: 200
+      register: es_up
+      retries: 6
+      delay: 5
+      until: es_up.status == 200
+
+    - name: Create snapshot in azure repo
+      uri:
+        url: "http://localhost:9200/_snapshot/{{ es_snapshot_repo }}/{{ snapshot_name }}?wait_for_completion={{ es_snapshot_wait | ternary('true','false') }}"
+        method: PUT
+        body_format: json
+        body:
+          indices: "{{ snapshot_indices }}"
+          include_global_state: true
+      register: snapshot_result
+      failed_when: snapshot_result.status not in [200,201]
+      changed_when: "'taken' in (snapshot_result.json | string) or snapshot_result.status in [200,201]"
+
+    - name: Show snapshot result
+      debug:
+        var: snapshot_result.json

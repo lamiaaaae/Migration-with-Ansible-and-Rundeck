@@ -1,0 +1,2 @@
+# ansible/vault.yml  <-- stocke ceci avec ansible-vault encrypt
+azure_storage_key: "PLACEHOLDER_KEY"

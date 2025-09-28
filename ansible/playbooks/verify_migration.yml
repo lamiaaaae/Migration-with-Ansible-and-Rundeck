@@ -1,0 +1,24 @@
+---
+- name: Verify migrated indices and counts on Azure
+  hosts: el-master-nodes
+  become: false
+  vars_files:
+    - ../group_vars/all.yml
+  tasks:
+    - name: Get count on source (local) - run from control host with controllers or run separately
+      local_action:
+        module: shell
+        cmd: "curl -s 'http://{{ lookup('env','LOCAL_MASTER_HOST') | default('localhost') }}:9200/{{ snapshot_indices }}/_count' | jq .count"
+      register: local_count
+      changed_when: false
+      failed_when: false
+
+    - name: Get count on target (azure)
+      uri:
+        url: "http://localhost:9200/{{ snapshot_indices }}/_count"
+        method: GET
+      register: target_count
+
+    - name: Compare counts
+      debug:
+        msg: "local={{ local_count.stdout }} - azure={{ target_count.json.count }}"

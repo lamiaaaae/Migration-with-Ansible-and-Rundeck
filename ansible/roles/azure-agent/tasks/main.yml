@@ -1,0 +1,12 @@
+- name: Installer WALinuxAgent
+  yum:
+    name: WALinuxAgent
+    state: present
+  become: true
+
+- name: Activer le service waagent
+  systemd:
+    name: waagent
+    enabled: yes
+    state: started
+  become: true

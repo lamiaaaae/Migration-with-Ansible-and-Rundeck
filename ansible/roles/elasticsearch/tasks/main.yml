@@ -1,0 +1,41 @@
+# Installer Elasticsearch, configurer et activer le service
+
+- name: Créer les dossiers de données et logs
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: elasticsearch
+    group: elasticsearch
+    mode: '0755'
+  loop: "{{ es_data_dirs + [es_log_dir] }}"
+
+- name: Installer Java si nécessaire
+  yum:
+    name: java-11-openjdk
+    state: present
+  when: es_java_install
+
+- name: Installer Elasticsearch
+  yum:
+    name: "elasticsearch-{{ es_version }}"
+    state: present
+
+- name: Déployer le fichier de configuration
+  template:
+    src: elasticsearch.yml.j2
+    dest: /etc/elasticsearch/elasticsearch.yml
+    owner: elasticsearch
+    group: elasticsearch
+    mode: '0644'
+
+- name: Installer les plugins Elasticsearch
+  command: "/usr/share/elasticsearch/bin/elasticsearch-plugin install --batch {{ item.plugin }}"
+  loop: "{{ es_plugins }}"
+  args:
+    creates: "/usr/share/elasticsearch/plugins/{{ item.plugin | basename }}"
+
+- name: Activer et démarrer Elasticsearch
+  systemd:
+    name: elasticsearch
+    enabled: yes
+    state: started

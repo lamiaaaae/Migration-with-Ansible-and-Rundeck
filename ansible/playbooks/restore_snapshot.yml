@@ -1,0 +1,56 @@
+---
+- name: Prepare Azure cluster and restore snapshot from Azure Blob
+  hosts: el-master-nodes
+  become: true
+  vars_files:
+    - ../group_vars/all.yml
+  pre_tasks:
+    - name: Load azure_storage_key from vault (if using vault)
+      include_vars:
+        file: ../vault.yml
+      when: vault_file is not defined or vault_file | default(true)
+
+  roles:
+    - role: es-azure-repo
+
+  tasks:
+    - name: Wait for elasticsearch to be up on azure master
+      uri:
+        url: "http://localhost:9200/"
+        method: GET
+        status_code: 200
+      register: es_up_azure
+      retries: 12
+      delay: 10
+      until: es_up_azure.status == 200
+
+    - name: List snapshots in repo (sanity)
+      uri:
+        url: "http://localhost:9200/_snapshot/{{ es_snapshot_repo }}/_all?pretty"
+        method: GET
+      register: list_snapshots
+
+    - name: Debug snapshots available
+      debug:
+        var: list_snapshots.json
+
+    - name: Restore snapshot
+      uri:
+        url: "http://localhost:9200/_snapshot/{{ es_snapshot_repo }}/{{ snapshot_name }}/_restore"
+        method: POST
+        body_format: json
+        body:
+          indices: "{{ snapshot_indices }}"
+          include_global_state: true
+      register: restore_res
+      failed_when: restore_res.status not in [200,201]
+
+    - name: Wait for cluster green after restore
+      uri:
+        url: "http://localhost:9200/_cluster/health?wait_for_status=green&timeout=300s"
+        method: GET
+      register: health_after_restore
+
+    - name: Show health after restore
+      debug:
+        var: health_after_restore.json

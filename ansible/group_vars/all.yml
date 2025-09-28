@@ -1,0 +1,7 @@
+# ansible/group_vars/all.yml
+azure_storage_account: "esbackuplamiae"   # (doit exister dans Azure).
+azure_container: "es-snapshots"
+snapshot_name: "snapshot_employees"
+snapshot_indices: "employees"   # ou "_all" ou "index1,index2"
+es_snapshot_repo: "azure_backup"
+es_snapshot_wait: true          # true => wait_for_completion=true
